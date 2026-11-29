@@ -29,5 +29,25 @@ package-lock.json
 .vercel
 .aider*
 
+<<<<<<< HEAD
 # environment variables
 .env
+=======
+# Test output
+test-results/
+
+# TypeScript
+*.tsbuildinfo
+
+# Vite generated
+vite.config.d.ts
+vite.config.js
+
+# Ollama
+ollama_data/
+# Coverage reports
+coverage/
+
+# Personal Claude Code settings
+.claude/settings.local.json
+>>>>>>> 48b35b91ae59a7e04c72a7b718f319c0cec247df

@@ -1,125 +1,126 @@
 <p align="center">
-  <img src=".github/header.png" alt="Ollama GUI logo">
+  <img src=".github/header.png" alt="Ollama GUI showing a chat with a thinking model, a highlighted Go code block and the chat list grouped by date">
 </p>
 
-# Ollama GUI: Web Interface for chatting with your local LLMs.
+<h1 align="center">Ollama GUI</h1>
+<p align="center">A web interface for chatting with local models through Ollama.</p>
 
-Ollama GUI is a web interface for [ollama.ai](https://ollama.ai/download), a tool that enables running Large
-Language Models (LLMs) on your local machine.
+<p align="center">
+  <a href="https://ollama.com"><img src="https://img.shields.io/badge/Powered%20by-Ollama-blue?style=flat-square" alt="Powered by Ollama"></a>
+  <a href="https://github.com/HelgeSverre/ollama-gui/blob/main/LICENSE.md"><img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT License"></a>
+  <a href="https://ollama-gui.vercel.app"><img src="https://img.shields.io/badge/Demo-Live-success?style=flat-square" alt="Live Demo"></a>
+  <a href="https://github.com/HelgeSverre/ollama-gui/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/HelgeSverre/ollama-gui/ci.yml?branch=main&style=flat-square&label=CI" alt="CI status"></a>
+  <a href="https://github.com/HelgeSverre/ollama-gui/releases/latest"><img src="https://img.shields.io/github/v/release/HelgeSverre/ollama-gui?style=flat-square" alt="Latest release"></a>
+</p>
 
-## 🛠 Installation
+Ollama GUI is a single-page app that talks directly to the Ollama API from your browser. There is no backend of its own: chats are stored in the browser's IndexedDB and never leave your machine except to reach the Ollama server you point it at.
 
-### Prerequisites
+## Features
 
-1. Download and install [ollama CLI](https://ollama.ai/download).
-2. Download and install [yarn](https://classic.yarnpkg.com/lang/en/docs/install/#mac-stable)
-   and [node](https://nodejs.org/en/download)
+- **Chat:** streaming replies that you can stop, regenerate or edit. Edits and regenerations are kept as versions you can switch between, and any reply can be branched into a new chat.
+- **Thinking models** such as qwen3, deepseek-r1 and gpt-oss: the reasoning is shown in a collapsible block, and you can turn thinking on or off (or set the effort level for gpt-oss).
+- **Attachments:** images for vision models (llava, gemma3), and text or code files, which are added to the message.
+- **Models:** search the Ollama library as you type and pick a size, then pull with progress. Also delete, inspect capabilities and context length, and unload models from memory.
+- **Settings:** system prompt and generation parameters (temperature, `num_ctx`, `top_p`, seed and others), set globally, per model or per chat.
+- **History:** chats grouped by date, with pinning, archiving, renaming, generated titles and full-text search (⌘K).
+- **Markdown** with syntax highlighting and math (KaTeX).
+- **Appearance:** light and dark themes; dates and numbers follow your locale or a format you pick.
+- **Import and export:** all chats as JSON, or a single chat as Markdown.
+
+### Keyboard shortcuts
+
+| Shortcut | Action |
+|---|---|
+| `⌘/Ctrl K` | Search chats and messages, run commands |
+| `⌘/Ctrl ⇧ O` | New chat |
+| `⌘/Ctrl ⇧ ⌫` | Delete the current chat |
+| `Enter` / `⇧ Enter` | Send / new line |
+| `Esc` | Stop generating |
+| `↑` (in an empty message box) | Edit your last message |
+
+## Getting started
+
+You need [Ollama](https://ollama.com/download) running, plus [Bun](https://bun.sh) and Node.js 20 or newer for development.
 
 ```bash
-ollama pull <model-name>
+ollama pull llama3.2      # any model works; you can also pull from the app
 ollama serve
-```
 
-### Getting Started
-
-2. Clone the repository and start the development server.
-
-```bash
 git clone https://github.com/HelgeSverre/ollama-gui.git
 cd ollama-gui
-yarn install
-yarn dev
+bun install
+bun run dev               # http://localhost:5173
 ```
 
-**Or use the hosted web version**, by running ollama with the following origin
-command [(docs)](https://github.com/jmorganca/ollama/blob/main/docs/faq.md#how-can-i-expose-the-ollama-server)
+The dev server forwards `/api` to `http://localhost:11434`, so Ollama needs no CORS configuration. With `bun run dev --host`, other devices on your network can use the app as well. To use an Ollama instance elsewhere, set its URL under Settings → Connection, or start the dev server with `VITE_NO_PROXY=true`.
 
-```shell
+### Where chats are stored
+
+IndexedDB is scoped to the exact origin the app is served from. `localhost:5173`, `127.0.0.1:5173`, another port, another browser and a private window each have their own, separate history. For this reason the dev server always uses port 5173 and fails to start if the port is taken, rather than silently moving to another one. Use Settings → Data to export and import chats, or to ask the browser to keep the data persistently.
+
+### Hosted version
+
+The [hosted version](https://ollama-gui.vercel.app) runs in your browser and connects to your local Ollama. Allow its origin when starting Ollama:
+
+```bash
 OLLAMA_ORIGINS=https://ollama-gui.vercel.app ollama serve
 ```
 
-### Running with Docker
+If you use the Ollama desktop app on macOS instead, set the variable for apps and restart Ollama:
 
-To run Ollama GUI using Docker, follow these steps:
+```bash
+launchctl setenv OLLAMA_ORIGINS "https://ollama-gui.vercel.app"
+```
 
-1. Make sure you have [Docker](https://docker.com/products/docker-desktop/) (or [OrbStack](https://orbstack.dev/))
-   installed on your system.
+Chrome and Edge also ask whether the site may access devices on your local network. Choose Allow. If you dismissed it, re-enable "Local network access" in the site settings next to the address bar.
 
-2. Clone the repository:
-   ```bash
-   git clone https://github.com/HelgeSverre/ollama-gui.git
-   cd ollama-gui
-   ```
+### Docker
 
-3. Build the Docker image:
-   ```bash
-   docker build -t ollama-gui .
-   ```
+The image serves the app with nginx and proxies `/api` to Ollama, so the browser only talks to one origin and `OLLAMA_ORIGINS` isn't needed.
 
-4. Run the Docker container:
-   ```bash
-   docker run -p 8080:8080 ollama-gui
-   ```
+```bash
+# Ollama and the GUI together, at http://localhost:8080
+docker compose up -d
 
-5. Access the application by opening a web browser and navigating to `http://localhost:8080`.
+# Only the GUI, using Ollama on the host machine
+docker run -d -p 8080:80 --add-host=host.docker.internal:host-gateway ghcr.io/helgesverre/ollama-gui
 
-Note: Make sure that the Ollama CLI is running on your host machine, as the Docker container for Ollama GUI needs to
-communicate with it.
+# Only the GUI, using Ollama on another machine
+docker run -d -p 8080:80 -e OLLAMA_URL=http://gpu-box:11434 ghcr.io/helgesverre/ollama-gui
+```
 
+`OLLAMA_URL` sets where nginx forwards API requests (default `http://host.docker.internal:11434`). Images are published for amd64 and arm64; tags follow releases (`latest`, `2.0.0`, `2.0`). To build your own, run `docker build -t ollama-gui .`. In `compose.yml`, uncomment the `deploy` block to give Ollama GPU access. Models are stored in `./ollama_data`.
 
----
+## Deploying
 
-## Models
+`bun run build` writes a static site to `dist/`. The browser must be able to reach Ollama, which you can arrange in one of two ways:
 
-For convenience and `copy-pastability`, here is a table of interesting models you might want to try out.
+- **Same origin:** serve `dist/` behind a reverse proxy that forwards `/api/` to Ollama, and build with `VITE_OLLAMA_URL=/`. `nginx/default.conf.template` is a working example.
+- **Different origin:** build with `VITE_OLLAMA_URL=https://ollama.example.com` (users can also change it in Settings), and start Ollama with `OLLAMA_ORIGINS=https://your-domain.com`.
 
-For a complete list of models Ollama supports, go
-to [ollama.ai/library](https://ollama.ai/library 'ollama model library').
+## Development
 
-| Model                                                                                                                           | Parameters | Size  | Download                          |
-|---------------------------------------------------------------------------------------------------------------------------------|------------|-------|-----------------------------------|
-| <a href="https://ollama.ai/library/mixtral"><img src="https://img.shields.io/badge/New-black.svg"/></a> Mixtral-8x7B Large      | 7B         | 26GB  | `ollama pull mixtral`             |
-| <a href="https://ollama.ai/library/phi"><img src="https://img.shields.io/badge/New-black.svg"/></a> Phi                         | 2.7B       | 1.6GB | `ollama pull phi`                 |
-| <a href="https://ollama.ai/library/solar"><img src="https://img.shields.io/badge/New-black.svg"/></a> Solar                     | 10.7B      | 6.1GB | `ollama pull solar`               |
-| <a href="https://ollama.ai/library/dolphin-mixtral"><img src="https://img.shields.io/badge/New-black.svg"/></a> Dolphin Mixtral | 7B         | 4.1GB | `ollama pull dolphin-mixtral`     |
-| Mistral                                                                                                                         | 7B         | 4.1GB | `ollama pull mistral`             |
-| Mistral (instruct)                                                                                                              | 7B         | 4.1GB | `ollama pull mistral:7b-instruct` |
-| Llama 2                                                                                                                         | 7B         | 3.8GB | `ollama pull llama2`              |
-| Code Llama                                                                                                                      | 7B         | 3.8GB | `ollama pull codellama`           |
-| Llama 2 Uncensored                                                                                                              | 7B         | 3.8GB | `ollama pull llama2-uncensored`   |
-| Orca Mini                                                                                                                       | 3B         | 1.9GB | `ollama pull orca-mini`           |
-| Falcon                                                                                                                          | 7B         | 3.8GB | `ollama pull falcon`              |
-| Vicuna                                                                                                                          | 7B         | 3.8GB | `ollama pull vicuna`              |
-| Vicuna (16K context)                                                                                                            | 7B         | 3.8GB | `ollama pull vicuna:7b-16k`       |
-| Vicuna (16K context)                                                                                                            | 13B        | 7.4GB | `ollama pull vicuna:13b-16k`      |
-| nexusraven                                                                                                                      | 13B        | 7.4gB | `ollama pull nexusraven`          |
-| starcoder                                                                                                                       | 7B         | 4.3GB | `ollama pull starcoder:7b`        |
-| wizardlm-uncensored                                                                                                             | 13B        | 7.4GB | `ollama pull wizardlm-uncensored` |
+```bash
+bun run lint       # ESLint
+bun run test       # Vitest unit and integration tests
+bun run test:coverage  # the same, with a coverage report
+bun run test:e2e   # Playwright, against a mocked Ollama API
+bun run build      # type-check and production build
+```
 
-## 📋 To-Do List
+`e2e/real-ollama.spec.ts` runs the attachment and vision flows against a real Ollama instead of the mock. It's skipped by default:
 
-- [x] Properly format newlines in the chat message (PHP-land has `nl2br` basically want the same thing)
-- [x] Store chat history using IndexedDB locally
-- [x] Cleanup the code, I made a mess of it for the sake of speed and getting something out the door.
-- [x] Add markdown parsing [lib](https://dev.to/matijanovosel/rendering-markdown-in-vue-3-3maj)
-- [ ] Allow browsing and installation of available models (library)
-- [ ] Ensure mobile responsiveness (non-prioritized use-case atm.)
-- [ ] Add file uploads with OCR and stuff.
+```bash
+ollama pull qwen3-vl:2b && ollama pull qwen3:0.6b
+OLLAMA_REAL=1 bun run test:e2e real-ollama
+```
 
----
+The model search uses a snapshot of the Ollama library in `src/data/model-catalog.json`, built with [ollama-library-scraper](https://github.com/HelgeSverre/ollama-library-scraper). Refresh it with `bun run catalog:update`. The app itself never contacts ollama.com.
 
-## 🛠 Built With
+See `CLAUDE.md` for an overview of the code structure.
 
-- [Ollama.ai](https://ollama.ai/) - CLI tool for models.
-- [LangUI](https://www.langui.dev/)
-- [Vue.js](https://vuejs.org/)
-- [Vite](https://vitejs.dev/)
-- [Tailwind CSS](https://tailwindcss.com/)
-- [VueUse](https://vueuse.org/)
-- [@tabler/icons-vue](https://github.com/tabler/icons-vue)
+Built with [Vue](https://vuejs.org/), [Vite](https://vitejs.dev/), [Tailwind CSS](https://tailwindcss.com/), [VueUse](https://vueuse.org/), [Dexie](https://dexie.org/), [markdown-it](https://github.com/markdown-it/markdown-it), [highlight.js](https://highlightjs.org/), [KaTeX](https://katex.org/) and [Tabler Icons](https://tabler.io/icons).
 
----
+## License
 
-## 📝 License
-
-Licensed under the MIT License. See the [LICENSE.md](LICENSE.md) file for details.
+[MIT](LICENSE.md)
